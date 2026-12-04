@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シナリオ手帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* VOICE: ゆるくて、かわいい。でも少しだけ不穏
+   IDEA: シール帳みたいな創作ノート。素材はカラフルな付箋、場面は綴じたページ
+   PICTURE: 道具そのもの。付箋の束と、サムネつきの概要ページ
+   COLOUR and TYPE: ラベンダーの紙、パステルの付箋、ピンクの差し色。全部 Zen Maru Gothic
+   LAYOUT: 上にちびタコとシナリオ名、丸いタブ。スマホは1列 */
+:root{color-scheme:light dark;--bg:light-dark(#faf6fd,#1c1926);--card:light-dark(#fff,#272336);--ink:light-dark(#3b3452,#eee9f7);--mute:light-dark(#8b83a3,#a9a2c0);--line:light-dark(#ece3f4,#3a3450);--pri:light-dark(#8c74dc,#b9a5f4);--prisoft:light-dark(#efe9fc,#332c4b);--pink:light-dark(#ec7fa6,#f6a3c1);--pinksoft:light-dark(#fde8f0,#3d2a38);--field:light-dark(#fdfbff,#211d2e);--shadow:0 4px 0 light-dark(#ece3f4,#15121d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.75 "Zen Maru Gothic","Meiryo UI",Meiryo,"Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.3;text-wrap:balance;margin:0;font-weight:900}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;background:var(--field);border:2px solid var(--line);border-radius:12px;padding:9px 12px}
+textarea{resize:vertical;min-height:72px}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:none}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-weight:700;box-shadow:var(--shadow);transition:transform .1s}
+button:active{transform:translateY(2px);box-shadow:none}
+.pri{background:var(--pri);color:light-dark(#fff,#1c1926);border-color:transparent;box-shadow:0 4px 0 light-dark(#6c56bd,#7d68c4)}
+.ghost{border-color:transparent;background:transparent;color:var(--mute);box-shadow:none}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 0 10px;position:sticky;top:0;z-index:5;border-bottom:2px solid var(--line)}
+.top .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:6px;font-weight:900;color:var(--pri);font-size:15px}
+.brand svg{width:34px;height:34px;flex:none}
+.top select{font-weight:900;font-size:17px;flex:1 1 200px;border-radius:999px;padding-inline:16px}
+.status{font-size:13px;color:var(--mute);white-space:nowrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
+.tabs a{flex:none;color:var(--mute);text-decoration:none;padding:7px 18px;border-radius:999px;font-weight:700;background:var(--card);border:2px solid var(--line)}
+.tabs a.on{background:var(--pink);border-color:var(--pink);color:#fff}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <span class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20a12 12 0 0 1 24 0v6H8z" fill="#b9a5f4"/><g fill="#b9a5f4"><path d="M9 25c0 6-3 7-4 9 3 1 7-2 8-8z"/><path d="M15 25c0 6-1 8-2 10 3 0 6-4 6-9z"/><path d="M21 26c0 5 2 8 4 9 1-3-1-6 0-9z"/><path d="M27 25c0 5 3 7 7 8-1-2-3-4-3-8z"/></g><circle cx="15.5" cy="19" r="2.2" fill="#3b3452"/><circle cx="24.5" cy="19" r="2.2" fill="#3b3452"/><circle cx="12" cy="23" r="1.8" fill="#f6a3c1"/><circle cx="28" cy="23" r="1.8" fill="#f6a3c1"/><path d="M18.5 23q1.5 1.4 3 0" stroke="#3b3452" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>シナリオ手帳</span>
+      <select id="pick" aria-label="編集中のシナリオ"></select>
+      <button id="newBtn">＋ 新規</button>
+      <span class="status" id="status">この端末に保存</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#notes" data-t="notes">素材</a>
+      <a href="#setup" data-t="setup">設定</a>
+      <a href="#plot" data-t="plot">構成</a>
+      <a href="#output" data-t="output">出力</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:22px 0 90px}
+.view{display:none}.view.on{display:block}
+.sample{font-size:13px;color:var(--mute);margin:0 0 14px}
+.cap{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:12px;box-shadow:0 6px 0 var(--line)}
+.cap .r{display:flex;gap:10px;flex-wrap:wrap}
+.cap .r>*{flex:1 1 140px}
+.cap textarea{min-height:110px;font-size:17px;border-style:dashed}
+.types{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;border-radius:999px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;box-shadow:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:24px 0 12px}
+.filters select{width:auto;flex:0 1 220px;border-radius:999px}
+.count{color:var(--mute);font-size:14px;margin-left:auto}
+.frags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.frag{background:var(--c);border-radius:18px;padding:12px 14px 10px;display:grid;gap:6px;color:#3b3452}
+.frag:nth-child(3n+1){rotate:-.6deg}.frag:nth-child(3n+2){rotate:.5deg}
+.frag .h{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.frag .h select,.frag .h input{width:auto;flex:1 1 100px;padding:5px 10px;font-size:14px;background:rgba(255,255,255,.65);border-color:transparent;color:#3b3452;border-radius:999px}
+.frag textarea{border:0;background:transparent;padding:2px;min-height:60px;color:#3b3452}
+.frag .x{color:#6e6585}
+.x{min-height:36px;padding:0 10px;font-size:14px;box-shadow:none}
+.empty{color:var(--mute);border:2px dashed var(--line);border-radius:18px;padding:28px;text-align:center}
+</style>
+<main class="wrap">
+
+<section class="view" id="v-notes">
+  <p class="sample" id="sampleNote" hidden>これはサンプルのシナリオです。「＋ 新規」で白紙から始められます。</p>
+  <div class="cap">
+    <div class="types" id="capTypes"></div>
+    <textarea id="fText" placeholder="思いついた描写、セリフ、ひらめきをそのまま。Ctrl+Enter で追加"></textarea>
+    <div class="r">
+      <div id="whoBox"><label for="fWho">話者</label><input id="fWho" placeholder="例：駅長"></div>
+      <div><label for="fScene">置く場面</label><select id="fScene"></select></div>
+      <button class="pri" id="addFrag" style="align-self:end">素材を追加</button>
+    </div>
+  </div>
+  <div class="filters">
+    <div class="types" id="filTypes"></div>
+    <select id="filScene" aria-label="場面で絞り込み"></select>
+    <span class="count" id="fCount"></span>
+  </div>
+  <div class="frags" id="frags"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.sec{margin:0 0 34px}
+.sec>h2{font-size:22px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.sec>h2::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pink)}
+.sec>p{color:var(--mute);margin:0 0 14px;font-size:14px}
+.full{grid-column:1/-1}
+.items{display:grid;gap:12px}
+.item{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:10px}
+.item .r{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.item .r>div{flex:1 1 160px}
+.item .tools{display:flex;gap:6px;margin-left:auto}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--pink)}
+.add{border-style:dashed;color:var(--pri);box-shadow:none}
+.thumbset{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:center}
+.thumb{aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:var(--prisoft);border:2px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.has{border-style:solid}
+.thumbset .acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.thumbset{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-setup">
+  <div class="sec">
+    <h2>サムネイル</h2>
+    <p>4:3 で切り抜いて、概要ページの一番上に表示します。</p>
+    <div class="thumbset">
+      <div class="thumb" id="thumbBox"></div>
+      <div>
+        <div class="acts"><label class="pri" for="thumbFile" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;color:light-dark(#fff,#1c1926);font-size:16px;margin:0;cursor:pointer;box-shadow:0 4px 0 light-dark(#6c56bd,#7d68c4)" id="thumbPickLbl">画像を選ぶ</label><button id="thumbDel" hidden>外す</button></div>
+        <input type="file" id="thumbFile" accept="image/*" hidden>
+        <p class="sample" style="margin-top:10px" id="thumbNote">JPEG・PNG など。選んだあと、位置と大きさを調整できます。</p>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>基本情報</h2>
+    <p>概要ページの表に出る項目です。</p>
+    <div class="grid">
+      <div class="full"><label for="s-title">タイトル</label><input id="s-title" data-k="title" style="font-size:20px;font-weight:900"></div>
+      <div class="full"><label for="s-catch">キャッチコピー</label><input id="s-catch" data-k="catch"></div>
+      <div><label for="s-system">システム</label><select id="s-system" data-k="system"><option>CoC 6版</option><option>新クトゥルフ神話TRPG（7版）</option><option>6版・7版両対応</option></select></div>
+      <div><label for="s-players">人数</label><input id="s-players" data-k="players" placeholder="例：2〜3人"></div>
+      <div><label for="s-time">プレイ時間</label><input id="s-time" data-k="time" placeholder="例：ボイセ4時間"></div>
+      <div><label for="s-era">舞台・時代</label><input id="s-era" data-k="era" placeholder="例：現代日本・山間の町"></div>
+      <div><label for="s-lost">ロスト率</label><input id="s-lost" data-k="lost" placeholder="例：低〜中"></div>
+      <div><label for="s-tags">傾向・タグ（読点区切り）</label><input id="s-tags" data-k="tags" placeholder="例：探索、シティ、秘匿なし"></div>
+      <div class="full"><label for="s-skills">推奨技能</label><input id="s-skills" data-k="skills"></div>
+      <div class="full"><label for="s-sub">準推奨・あると良い技能</label><input id="s-sub" data-k="subSkills"></div>
+      <div class="full"><label for="s-warn">注意事項・地雷になりうる要素</label><textarea id="s-warn" data-k="warnings"></textarea></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>物語の芯</h2>
+    <p>あらすじは概要ページに、テーマと真相はKP向け本文にだけ載ります。</p>
+    <div class="grid">
+      <div class="full"><label for="s-hook">あらすじ・導入（PL公開）</label><textarea id="s-hook" data-k="hook" rows="4"></textarea></div>
+      <div class="full"><label for="s-theme">テーマ</label><textarea id="s-theme" data-k="theme"></textarea></div>
+      <div class="full"><label for="s-truth">真相（KP情報）</label><textarea id="s-truth" data-k="truth" rows="5"></textarea></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>イメージソング</h2>
+    <p>曲名とアーティスト、なぜこの曲なのかのメモ。</p>
+    <div class="items" id="songs"></div>
+    <button class="add" data-add="songs" style="margin-top:10px">＋ 曲を追加</button>
+  </div>
+</section>
+
+<style>
+.scene .no{font-weight:900;font-size:18px;color:#fff;background:var(--pri);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none!important;align-self:center}
+.scene .attached{font-size:14px;color:var(--mute);background:var(--prisoft);border-radius:12px;padding:8px 12px}
+.scene .attached b{color:var(--ink)}
+.scene .attached a{color:var(--pri);font-weight:700}
+</style>
+<section class="view" id="v-plot">
+  <div class="sec">
+    <h2>場面</h2>
+    <p>上から順に本文になります。素材タブで場面を選んだ描写・セリフが、その場面の中に綴じられます。</p>
+    <div class="items" id="scenes"></div>
+    <button class="add" data-add="scenes" style="margin-top:10px">＋ 場面を追加</button>
+  </div>
+  <div class="sec">
+    <h2>登場人物</h2>
+    <p>「概要に載せる」を付けた人物だけがPL向けの概要ページに出ます。</p>
+    <div class="items" id="npcs"></div>
+    <button class="add" data-add="npcs" style="margin-top:10px">＋ 人物を追加</button>
+  </div>
+  <div class="sec">
+    <h2>エンディング</h2>
+    <div class="items" id="endings"></div>
+    <button class="add" data-add="endings" style="margin-top:10px">＋ エンディングを追加</button>
+  </div>
+</section>
+
+<style>
+.otabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.poster{background:var(--card);border:2px solid var(--line);border-radius:26px;overflow:hidden;max-width:820px;box-shadow:0 8px 0 var(--line)}
+.poster .pic{aspect-ratio:4/3;background:var(--prisoft)}
+.poster .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .hd{background:linear-gradient(135deg,light-dark(#e9e0fb,#2f2848),light-dark(#fde3ee,#3d2a3c));padding:clamp(22px,5vw,40px) clamp(20px,5vw,44px);position:relative;overflow:hidden}
+.poster .hd svg{position:absolute;right:14px;bottom:-8px;width:min(26%,130px);opacity:.9}
+.poster .sys{display:inline-block;font-size:13px;font-weight:700;background:var(--card);color:var(--pri);border-radius:999px;padding:2px 12px}
+.poster h2{font-size:clamp(28px,6vw,46px);margin:12px 0 8px;position:relative;max-width:85%}
+.poster .cc{font-size:17px;position:relative;max-width:30em;color:light-dark(#5b5373,#d6cfe6)}
+.poster .bd{padding:clamp(20px,4vw,36px) clamp(20px,5vw,44px);display:grid;gap:24px}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:0}
+.spec div{background:var(--prisoft);border-radius:14px;padding:10px 14px}
+.spec dt{font-size:12px;color:var(--mute);font-weight:700}.spec dd{margin:0;font-weight:900}
+.poster h3{font-size:17px;margin-bottom:8px;color:var(--pink)}
+.poster p{margin:0;white-space:pre-wrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{background:var(--pinksoft);color:var(--pink);border-radius:999px;padding:3px 14px;font-size:14px;font-weight:700}
+.warn{background:var(--pinksoft);border-radius:14px;padding:10px 14px}
+.song{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-bottom:2px dotted var(--line)}
+.song::before{content:"♪";color:var(--pri);font-weight:900}
+.body{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,40px);white-space:pre-wrap;font-size:16px;line-height:1.95;max-width:46em}
+#draft{min-height:60vh;line-height:1.9}
+.note{font-size:14px;color:var(--mute);margin:0 0 12px}
+details{margin-top:30px;border-top:2px dashed var(--line);padding-top:14px}
+summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center;font-weight:700}
+</style>
+<section class="view" id="v-output">
+  <div class="otabs" id="otabs">
+    <button class="chip on" data-o="sum">概要ページ</button>
+    <button class="chip" data-o="body">本文（組み上げ）</button>
+    <button class="chip" data-o="ai" id="aiTab" hidden>本文（Claudeで下書き）</button>
+  </div>
+  <div id="o-sum">
+    <div class="acts"><button id="cpSum">テキストでコピー</button><button id="cpSumMd">Markdownでコピー</button></div>
+    <div class="poster" id="poster"></div>
+  </div>
+  <div id="o-body" hidden>
+    <div class="acts"><button id="cpBody">テキストでコピー</button><button id="cpBodyMd">Markdownでコピー</button></div>
+    <p class="note">設定・場面・素材を順に綴じた、KP向けの本文です。素材の文章はそのまま入ります。</p>
+    <div class="body" id="bodyOut"></div>
+  </div>
+  <div id="o-ai" hidden>
+    <p class="note">素材をもとに、Claudeが場面のつなぎや判定を補った本文を書きます。あなたの描写・セリフはそのまま使い、補った箇所には「※補完」と付きます。下書きは自由に直せて、保存されます。</p>
+    <div class="acts"><button class="pri" id="genBtn">素材から下書きを書く</button><button id="stopBtn" hidden>止める</button><button id="cpDraft">コピー</button></div>
+    <textarea id="draft" data-k="draft" placeholder="まだ下書きはありません"></textarea>
+  </div>
+  <details>
+    <summary>バックアップ（JSONの書き出し・読み込み）</summary>
+    <div class="acts" style="margin-top:10px"><button id="cpJson">このシナリオをJSONでコピー</button></div>
+    <label for="imp">JSONを貼り付けて読み込む（新しいシナリオとして追加）</label>
+    <textarea id="imp"></textarea>
+    <div class="acts" style="margin-top:8px"><button id="impBtn">読み込む</button><button id="delBtn" class="ghost" style="margin-left:auto;color:var(--pink)">このシナリオを削除</button></div>
+  </details>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(40,30,60,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);border-radius:24px;padding:18px;width:min(560px,100%);display:grid;gap:12px}
+.sheet h3{font-size:18px}
+.crop{aspect-ratio:4/3;border-radius:16px;overflow:hidden;position:relative;background:#222;touch-action:none;cursor:grab}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;pointer-events:none}
+.sheet input[type=range]{padding:0;border:0;accent-color:var(--pri);height:44px;background:transparent}
+.sheet .acts{justify-content:flex-end;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.2);max-width:calc(100vw - 24px)}
+.toast button{background:transparent;color:var(--bg);border-color:transparent;box-shadow:none;text-decoration:underline}
+</style>
+<div class="modal" id="cropModal" hidden>
+  <div class="sheet" role="dialog" aria-label="サムネイルの切り抜き">
+    <h3>サムネイルの範囲を決める</h3>
+    <div class="crop" id="crop"><img id="cropImg" alt=""></div>
+    <label for="zoom">大きさ（ドラッグで位置を動かせます）</label>
+    <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+    <div class="acts"><button class="ghost" id="cropCancel">やめる</button><button class="pri" id="cropOk">この範囲で決定</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn">元に戻す</button></div>
+
+<script>
+{
+const FT=[['desc','描写','light-dark(#d7e8fb,#a9c9ef)'],['line','セリフ','light-dark(#fddbe7,#f4b2c9)'],['idea','アイデア','light-dark(#fdf0c6,#efd690)'],['clue','手がかり','light-dark(#d4f1e8,#a5dccb)'],['truth','真相・神話','light-dark(#e6dcfa,#c7b6f0)']];
+const FTN=Object.fromEntries(FT.map(t=>[t[0],t[1]]));
+const KINDS=['導入','探索','幕間','クライマックス','結末へ'];
+const LS='coc-scenario-notebook-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function blank(){return{id:uid(),title:'無題のシナリオ',catch:'',system:'CoC 6版',players:'',time:'',era:'',lost:'',tags:'',skills:'',subSkills:'',warnings:'',hook:'',theme:'',truth:'',draft:'',thumb:'',songs:[],frags:[],scenes:[{id:uid(),kind:'導入',title:'',summary:'',checks:'',san:''}],npcs:[],endings:[],updated:Date.now()}}
+function sample(){
+  const s=blank(),a=uid(),b=uid(),c=uid();
+  Object.assign(s,{sample:true,title:'水底の時刻表',catch:'終電のあとに、もう一本だけ列車が来る。',players:'2人',time:'ボイセ3〜4時間',era:'現代日本・海沿いの廃線間近の町',lost:'低',tags:'探索、閉鎖的な町、継続向き',skills:'目星、図書館、聞き耳',subSkills:'歴史、水泳、説得',warnings:'溺死の描写があります。',hook:'あなたたちは、年内で廃止される海沿いのローカル線を訪れた。最終列車の発車を見届けたあと、無人のはずのホームで、時刻表にない「0時13分発」の文字を見つける。',theme:'帰れなかった人と、待ち続けた人。',truth:'60年前の高潮で、駅ごと海に沈んだ集落がある。その住人たちは深きものどもと交わり、今も年に一度、陸の家族を「迎え」に来る。0時13分の列車は、その迎えの列車である。'});
+  s.scenes=[{id:a,kind:'導入',title:'最終列車',summary:'最終列車を見送ったあと、駅長と言葉を交わす。ホームの時刻表に見慣れない時刻がある。',checks:'〈目星〉時刻表の最下段に、手書きの「0:13」。',san:''},{id:b,kind:'探索',title:'町の郷土資料室',summary:'昭和の高潮の記録と、沈んだ集落の名簿を調べる。',checks:'〈図書館〉名簿に駅長と同じ姓がある。\n〈歴史〉高潮の年と、列車が「来る」年が一致する。',san:'0/1'},{id:c,kind:'クライマックス',title:'0時13分',summary:'海の方から濡れた車両が入ってくる。窓には、乾いた顔がひとつもない。',checks:'〈聞き耳〉車内から、駅長の名前を呼ぶ声。',san:'1/1d6'}];
+  s.frags=[
+    {id:uid(),type:'desc',text:'潮の匂いが改札まで上がってくる。線路の先は、黒い海に溶けて見えない。',who:'',scene:a},
+    {id:uid(),type:'line',text:'終電はもう出ましたよ。……ええ、もう一本は、ありません。ありませんとも。',who:'駅長',scene:a},
+    {id:uid(),type:'desc',text:'車両の床から、絶えず水が滴っている。座席に座る人々の髪は、どれも海藻のように重く垂れていた。',who:'',scene:c},
+    {id:uid(),type:'line',text:'迎えにきたよ。ずっと待ってたでしょう。',who:'乗客の女',scene:c},
+    {id:uid(),type:'idea',text:'駅長は迎えを拒み続けている。PLが駅長の代わりに乗るか、駅長を送り出すかの二択にしたい。',who:'',scene:''}
+  ];
+  s.npcs=[{id:uid(),name:'潮見 善治',role:'駅長',desc:'70代。この駅に50年勤めた。毎年この夜だけは駅に泊まり込む。',pub:true},{id:uid(),name:'乗客の女',role:'？',desc:'駅長の姉。高潮の夜に海に消えた。',pub:false}];
+  s.endings=[{id:uid(),name:'見送り',cond:'駅長を列車に乗せる',text:'列車は海へ帰っていく。翌朝、駅長室には制帽だけが残されていた。'},{id:uid(),name:'空席',cond:'誰も乗らない',text:'列車は空のまま去る。来年もまた、時刻表に0時13分が書かれる。'}];
+  s.songs=[{id:uid(),song:'沈める寺',artist:'ドビュッシー',note:'海の底から鐘の音が聞こえてくる、という伝説の曲。0時13分の場面に。'}];
+  return s;
+}
+
+let all={},cur=null,db=null,assets=null,dirty=new Set(),timer=null,undo=null;
+try{all=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){all={}}
+if(!Object.keys(all).length){const s=sample();all[s.id]=s}
+let lastId=null;try{lastId=localStorage.getItem(LS+':cur')}catch(e){}
+cur=all[lastId]||Object.values(all).sort((a,b)=>b.updated-a.updated)[0];
+
+const status=t=>$('#status').textContent=t;
+function touch(){cur.updated=Date.now();delete cur.sample;dirty.add(cur.id);clearTimeout(timer);timer=setTimeout(flush,900);status('保存中…')}
+let writing=false;
+async function flush(){
+  try{localStorage.setItem(LS,JSON.stringify(all));localStorage.setItem(LS+':cur',cur.id)}catch(e){}
+  if(!db){status('この端末に保存');dirty.clear();return}
+  if(writing){clearTimeout(timer);timer=setTimeout(flush,800);return}
+  writing=true;const ids=[...dirty];dirty.clear();
+  try{for(const id of ids){if(all[id])await db.collection('scenarios').doc(id).set(all[id]);else await db.collection('scenarios').doc(id).delete()}status('クラウドに保存済み')}
+  catch(e){ids.forEach(i=>dirty.add(i));status(e&&e.code==='quota_exceeded'?'容量がいっぱいです。端末にのみ保存':'この端末に保存（同期は後で再試行）')}
+  writing=false;
+}
+const thumbSrc=c=>{const t=String(c.thumb||'');return /^\/_blob\/[\w.-]+$/.test(t)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t)?t:''};
+
+/* ---------- 表示 ---------- */
+function renderPick(){
+  $('#pick').innerHTML=Object.values(all).sort((a,b)=>b.updated-a.updated).map(s=>`<option value="${esc(s.id)}"${s.id===cur.id?' selected':''}>${esc(s.title||'無題')}</option>`).join('');
+}
+function sceneOpts(sel,blankLabel){
+  return `<option value="">${blankLabel}</option>`+cur.scenes.map((s,i)=>`<option value="${esc(s.id)}"${s.id===sel?' selected':''}>${i+1}. ${esc(s.title||s.kind)}</option>`).join('');
+}
+let capType='desc',filType='',filScene='';
+function renderCapture(){
+  $('#capTypes').innerHTML=FT.map(t=>`<button class="chip${capType===t[0]?' on':''}" data-cap="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
+  $('#whoBox').hidden=capType!=='line';
+  const v=$('#fScene').value;$('#fScene').innerHTML=sceneOpts(v,'未配置（あとで決める）');
+  $('#filTypes').innerHTML=`<button class="chip${!filType?' on':''}" data-fil="">すべて</button>`+FT.map(t=>`<button class="chip${filType===t[0]?' on':''}" data-fil="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
+  $('#filScene').innerHTML=`<option value="">すべての場面</option><option value="-"${filScene==='-'?' selected':''}>未配置のみ</option>`+cur.scenes.map((s,i)=>`<option value="${esc(s.id)}"${filScene===s.id?' selected':''}>${i+1}. ${esc(s.title||s.kind)}</option>`).join('');
+}
+function renderFrags(){
+  renderCapture();
+  const list=cur.frags.map((f,i)=>[f,i]).filter(([f])=>(!filType||f.type===filType)&&(!filScene||(filScene==='-'?!f.scene:f.scene===filScene))).reverse();
+  $('#fCount').textContent=`${list.length} / ${cur.frags.length} 枚`;
+  $('#frags').innerHTML=list.length?list.map(([f,i])=>{const t=FT.find(x=>x[0]===f.type)||FT[0];return`<div class="frag" style="--c:${t[2]}">
+    <div class="h"><select data-list="frags" data-i="${i}" data-f="type" data-re aria-label="種類">${FT.map(x=>`<option value="${x[0]}"${x[0]===f.type?' selected':''}>${x[1]}</option>`).join('')}</select>
+    <select data-list="frags" data-i="${i}" data-f="scene" data-re aria-label="場面">${sceneOpts(f.scene,'未配置')}</select>
+    ${f.type==='line'?`<input data-list="frags" data-i="${i}" data-f="who" value="${esc(f.who)}" placeholder="話者" aria-label="話者">`:''}
+    <button class="x ghost" data-del="frags" data-i="${i}" aria-label="削除">削除</button></div>
+    <textarea data-list="frags" data-i="${i}" data-f="text" aria-label="本文">${esc(f.text)}</textarea></div>`}).join(''):`<div class="empty">${cur.frags.length?'この条件の素材はありません':'まだ素材がありません。上の欄に、思いついた一文から書き留めてください。'}</div>`;
+  grow();
+}
+function renderThumb(){
+  const src=thumbSrc(cur);
+  $('#thumbBox').className='thumb'+(src?' has':'');
+  $('#thumbBox').innerHTML=src?`<img src="${esc(src)}" alt="サムネイル">`:'まだ画像はありません<br>4:3 で表示されます';
+  $('#thumbDel').hidden=!src;$('#thumbPickLbl').textContent=src?'画像を差し替える':'画像を選ぶ';
+}
+function renderSetup(){
+  document.querySelectorAll('[data-k]').forEach(el=>{el.value=cur[el.dataset.k]??''});
+  renderThumb();
+  $('#songs').innerHTML=cur.songs.map((s,i)=>`<div class="item"><div class="r">
+    <div><label>曲名</label><input data-list="songs" data-i="${i}" data-f="song" value="${esc(s.song)}"></div>
+    <div><label>アーティスト</label><input data-list="songs" data-i="${i}" data-f="artist" value="${esc(s.artist)}"></div>
+    <div class="tools">${tools('songs',i)}</div></div>
+    <div><label>この曲である理由・使いたい場面</label><textarea data-list="songs" data-i="${i}" data-f="note" rows="2">${esc(s.note)}</textarea></div></div>`).join('')||'<div class="empty">イメソンはまだありません</div>';
+  grow();
+}
+const tools=(l,i)=>`<button class="x" data-mv="${l}" data-i="${i}" data-d="-1" aria-label="上へ">↑</button><button class="x" data-mv="${l}" data-i="${i}" data-d="1" aria-label="下へ">↓</button><button class="x ghost" data-del="${l}" data-i="${i}">削除</button>`;
+function renderPlot(){
+  $('#scenes').innerHTML=cur.scenes.map((s,i)=>{const fs=cur.frags.filter(f=>f.scene===s.id);return`<div class="item scene"><div class="r">
+    <span class="no">${i+1}</span>
+    <div style="flex:0 1 150px"><label>種別</label><select data-list="scenes" data-i="${i}" data-f="kind">${KINDS.map(k=>`<option${k===s.kind?' selected':''}>${k}</option>`).join('')}</select></div>
+    <div><label>場面名</label><input data-list="scenes" data-i="${i}" data-f="title" value="${esc(s.title)}" data-re2></div>
+    <div class="tools">${tools('scenes',i)}</div></div>
+    <div><label>この場面で起きること</label><textarea data-list="scenes" data-i="${i}" data-f="summary">${esc(s.summary)}</textarea></div>
+    <div class="r"><div style="flex:3 1 260px"><label>判定と得られる情報（1行に1つ）</label><textarea data-list="scenes" data-i="${i}" data-f="checks">${esc(s.checks)}</textarea></div>
+    <div style="flex:1 1 120px"><label>SANチェック</label><input data-list="scenes" data-i="${i}" data-f="san" value="${esc(s.san)}" placeholder="例：0/1d3"></div></div>
+    <div class="attached">${fs.length?`綴じた素材 <b>${fs.length}枚</b>：${fs.map(f=>esc(FTN[f.type])).join('・')}　<a href="#notes" data-goscene="${esc(s.id)}">素材を見る</a>`:'まだ素材はありません'}</div></div>`}).join('')||'<div class="empty">場面がありません</div>';
+  $('#npcs').innerHTML=cur.npcs.map((n,i)=>`<div class="item"><div class="r">
+    <div><label>名前</label><input data-list="npcs" data-i="${i}" data-f="name" value="${esc(n.name)}"></div>
+    <div><label>立場・役割</label><input data-list="npcs" data-i="${i}" data-f="role" value="${esc(n.role)}"></div>
+    <div class="tools">${tools('npcs',i)}</div></div>
+    <div><label>人物像・秘密</label><textarea data-list="npcs" data-i="${i}" data-f="desc">${esc(n.desc)}</textarea></div>
+    <label class="chk"><input type="checkbox" data-list="npcs" data-i="${i}" data-f="pub"${n.pub?' checked':''}>概要に載せる</label></div>`).join('')||'<div class="empty">人物はまだいません</div>';
+  $('#endings').innerHTML=cur.endings.map((e,i)=>`<div class="item"><div class="r">
+    <div><label>エンド名</label><input data-list="endings" data-i="${i}" data-f="name" value="${esc(e.name)}"></div>
+    <div><label>条件</label><input data-list="endings" data-i="${i}" data-f="cond" value="${esc(e.cond)}"></div>
+    <div class="tools">${tools('endings',i)}</div></div>
+    <div><label>結末の描写</label><textarea data-list="endings" data-i="${i}" data-f="text">${esc(e.text)}</textarea></div></div>`).join('')||'<div class="empty">エンディングはまだありません</div>';
+  grow();
+}
+
+/* ---------- 出力 ---------- */
+const tagList=c=>String(c.tags||'').split(/[、,，]/).map(t=>t.trim()).filter(Boolean);
+const quoteLine=(f)=>{const t=f.text.trim();return(f.who||'')+(/^[「『]/.test(t)?t:`「${t}」`)};
+function summaryText(c,md){
+  const H=md?'## ':'■ ',L=[];
+  L.push(md?`# ${c.title}`:`『${c.title}』`);if(c.catch)L.push(md?`*${c.catch}*`:c.catch);L.push('');
+  const spec=[['システム',c.system],['人数',c.players],['プレイ時間',c.time],['舞台',c.era],['ロスト率',c.lost],['推奨技能',c.skills],['準推奨',c.subSkills]].filter(x=>x[1]);
+  spec.forEach(([k,v])=>L.push(md?`- **${k}**：${v}`:`${k}：${v}`));
+  if(tagList(c).length)L.push(md?`- **傾向**：${tagList(c).join('、')}`:`傾向：${tagList(c).join('、')}`);
+  if(c.hook)L.push('',H+'あらすじ',c.hook);
+  const pn=c.npcs.filter(n=>n.pub&&n.name);if(pn.length){L.push('',H+'登場人物');pn.forEach(n=>L.push(`${md?'- ':'・'}${n.name}${n.role?`（${n.role}）`:''}`))}
+  if(c.warnings)L.push('',H+'注意事項',c.warnings);
+  const sg=c.songs.filter(s=>s.song);if(sg.length){L.push('',H+'イメージソング');sg.forEach(s=>L.push(`${md?'- ':'・'}${s.song}${s.artist?` / ${s.artist}`:''}`))}
+  return L.join('\n');
+}
+function bodyText(c,md){
+  const H=md?'## ':'■ ',H2=md?'### ':'◆ ',L=[];
+  L.push(md?`# ${c.title}`:`『${c.title}』`);if(c.catch)L.push(c.catch);
+  L.push(md?'\n---':'━━━━━━━━━━━━━━━━');
+  L.push('',H+'シナリオ概要');
+  [['システム',c.system],['人数',c.players],['プレイ時間',c.time],['舞台',c.era],['ロスト率',c.lost],['推奨技能',c.skills],['準推奨',c.subSkills],['傾向',tagList(c).join('、')],['注意事項',c.warnings]].filter(x=>x[1]).forEach(([k,v])=>L.push(`${k}：${v}`));
+  if(c.hook)L.push('',H+'あらすじ（PL公開）',c.hook);
+  if(c.theme)L.push('',H+'テーマ',c.theme);
+  if(c.truth)L.push('',H+'真相（KP情報）',c.truth);
+  if(c.npcs.length){L.push('',H+'登場人物');c.npcs.forEach(n=>{L.push('',`${md?'**':'◇ '}${n.name||'名無し'}${n.role?`（${n.role}）`:''}${md?'**':''}`);if(n.desc)L.push(n.desc)})}
+  const block=fs=>{fs.forEach(f=>{const t=(f.text||'').trim();if(!t)return;
+    if(f.type==='desc')L.push('',md?t.split('\n').map(x=>'> '+x).join('\n'):t.split('\n').map(x=>'　'+x).join('\n'));
+    else if(f.type==='line')L.push('',quoteLine({...f,text:t}));
+    else L.push('',`${md?'*':''}（${FTN[f.type]}メモ）${t}${md?'*':''}`)})};
+  if(c.scenes.length){L.push('',H+'シナリオ本編');c.scenes.forEach((s,i)=>{
+    L.push('',H2+`${i+1}. 【${s.kind}】${s.title||''}`);if(s.summary)L.push(s.summary);
+    block(c.frags.filter(f=>f.scene===s.id));
+    if(s.checks){L.push('',md?'**判定・情報**':'▼ 判定・情報');s.checks.split('\n').filter(x=>x.trim()).forEach(x=>L.push((md?'- ':'・')+x.trim()))}
+    if(s.san)L.push('',`${md?'**':'▼ '}SANチェック：${s.san}${md?'**':''}`)})}
+  if(c.endings.length){L.push('',H+'エンディング');c.endings.forEach(e=>{L.push('',H2+`END「${e.name||'無題'}」`);if(e.cond)L.push(`条件：${e.cond}`);if(e.text)L.push(e.text)})}
+  const sg=c.songs.filter(s=>s.song);if(sg.length){L.push('',H+'イメージソング');sg.forEach(s=>L.push(`${md?'- ':'・'}${s.song}${s.artist?` / ${s.artist}`:''}${s.note?`　— ${s.note}`:''}`))}
+  const un=c.frags.filter(f=>!f.scene&&f.text.trim());if(un.length){L.push('',H+'未配置の素材');block(un)}
+  return L.join('\n');
+}
+const TAKO='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M24 62a36 36 0 0 1 72 0v14H24z" fill="#c7b6f0"/><g fill="#c7b6f0"><path d="M27 74c0 16-9 20-13 26 9 4 22-4 24-24z"/><path d="M45 76c0 16-3 22-7 28 9 1 18-11 18-27z"/><path d="M64 78c0 14 5 22 12 26 3-8-3-17 0-26z"/><path d="M82 75c0 14 9 21 22 24-3-6-10-12-10-24z"/></g><circle cx="47" cy="58" r="6" fill="#3b3452"/><circle cx="73" cy="58" r="6" fill="#3b3452"/><circle cx="49" cy="56" r="2" fill="#fff"/><circle cx="75" cy="56" r="2" fill="#fff"/><circle cx="37" cy="69" r="5" fill="#f6a3c1"/><circle cx="83" cy="69" r="5" fill="#f6a3c1"/><path d="M55 69q5 4 10 0" stroke="#3b3452" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+function renderOut(){
+  const c=cur,spec=[['人数',c.players],['プレイ時間',c.time],['舞台',c.era],['ロスト率',c.lost]].filter(x=>x[1]);
+  const pn=c.npcs.filter(n=>n.pub&&n.name),sg=c.songs.filter(s=>s.song),src=thumbSrc(c);
+  $('#poster').innerHTML=`${src?`<div class="pic"><img src="${esc(src)}" alt="サムネイル"></div>`:''}<div class="hd">${src?'':TAKO}<span class="sys">${esc(c.system)}</span><h2>${esc(c.title||'無題')}</h2>${c.catch?`<div class="cc">${esc(c.catch)}</div>`:''}</div><div class="bd">
+    ${spec.length?`<dl class="spec">${spec.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''}
+    ${c.hook?`<div><h3>あらすじ</h3><p>${esc(c.hook)}</p></div>`:''}
+    ${c.skills||c.subSkills?`<div><h3>推奨技能</h3><p>${esc(c.skills)}${c.subSkills?`\n準推奨：${esc(c.subSkills)}`:''}</p></div>`:''}
+    ${tagList(c).length?`<div class="tags">${tagList(c).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+    ${pn.length?`<div><h3>登場人物</h3>${pn.map(n=>`<p><b>${esc(n.name)}</b>${n.role?`（${esc(n.role)}）`:''}</p>`).join('')}</div>`:''}
+    ${c.warnings?`<div><h3>注意事項</h3><p class="warn">${esc(c.warnings)}</p></div>`:''}
+    ${sg.length?`<div><h3>イメージソング</h3>${sg.map(s=>`<div class="song"><b>${esc(s.song)}</b><span>${esc(s.artist)}</span></div>`).join('')}</div>`:''}
+  </div>`;
+  $('#bodyOut').textContent=bodyText(c,false);
+  $('#draft').value=c.draft||'';grow();
+}
+
+function renderAll(){renderPick();$('#sampleNote').hidden=!cur.sample;renderFrags();renderSetup();renderPlot();renderOut()}
+function grow(){document.querySelectorAll('textarea').forEach(t=>{if(t.id==='draft'||!t.offsetParent)return;t.style.height='auto';t.style.height=Math.max(t.scrollHeight+4,60)+'px'})}
+
+/* ---------- タブ ---------- */
+const VIEWS=['notes','setup','plot','output'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'notes';
+  VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v);document.querySelector(`[data-t="${x}"]`).classList.toggle('on',x===v)});
+  if(v==='output')renderOut();if(v==='plot')renderPlot();if(v==='notes')renderFrags();requestAnimationFrame(grow)}
+addEventListener('hashchange',route);
+
+/* ---------- 入力 ---------- */
+document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.k){cur[el.dataset.k]=el.value;touch();if(el.dataset.k==='title')renderPick()}
+  else if(el.dataset.list){const it=cur[el.dataset.list][+el.dataset.i];if(!it)return;it[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;touch()}
+  if(el.tagName==='TEXTAREA'&&el.id!=='draft'){el.style.height='auto';el.style.height=el.scrollHeight+4+'px'}
+});
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.re!==undefined)renderFrags();
+  if(el.dataset.re2!==undefined)renderCapture();
+});
+function addFrag(){const t=$('#fText').value.trim();if(!t)return $('#fText').focus();
+  cur.frags.push({id:uid(),type:capType,text:t,who:capType==='line'?$('#fWho').value.trim():'',scene:$('#fScene').value});
+  $('#fText').value='';touch();renderFrags();$('#fText').focus()}
+$('#addFrag').onclick=addFrag;
+$('#fText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();addFrag()}});
+$('#filScene').onchange=e=>{filScene=e.target.value;renderFrags()};
+
+const NEW={songs:()=>({id:uid(),song:'',artist:'',note:''}),scenes:()=>({id:uid(),kind:'探索',title:'',summary:'',checks:'',san:''}),npcs:()=>({id:uid(),name:'',role:'',desc:'',pub:false}),endings:()=>({id:uid(),name:'',cond:'',text:''})};
+const rerender=l=>{if(l==='frags')renderFrags();else if(l==='songs')renderSetup();else{renderPlot();renderCapture()}};
+function toast(msg,fn){$('#toastMsg').textContent=msg;$('#toast').hidden=false;$('#toastBtn').hidden=!fn;undo=fn;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').hidden=true;undo=null},5000)}
+$('#toastBtn').onclick=()=>{if(undo)undo();$('#toast').hidden=true};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+  if(d.cap){capType=d.cap;renderCapture();$('#fText').focus()}
+  else if(d.fil!==undefined){filType=d.fil;renderFrags()}
+  else if(d.add){cur[d.add].push(NEW[d.add]());touch();rerender(d.add);const els=document.querySelectorAll(`#${d.add} .item`);els[els.length-1]?.querySelector('input,textarea')?.focus()}
+  else if(d.del){const l=d.del,i=+d.i,it=cur[l][i];const linked=l==='scenes'?cur.frags.filter(f=>f.scene===it.id):[];
+    cur[l].splice(i,1);linked.forEach(f=>f.scene='');touch();rerender(l);
+    toast('削除しました',()=>{cur[l].splice(i,0,it);linked.forEach(f=>f.scene=it.id);touch();rerender(l)})}
+  else if(d.mv){const l=d.mv,i=+d.i,j=i+ +d.d,a=cur[l];if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];touch();rerender(l)}
+  else if(d.goscene){filScene=d.goscene;filType=''}
+  else if(d.o){document.querySelectorAll('#otabs .chip').forEach(x=>x.classList.toggle('on',x===b));['sum','body','ai'].forEach(k=>$('#o-'+k).hidden=k!==d.o);grow()}
+});
+
+$('#pick').onchange=e=>{cur=all[e.target.value];try{localStorage.setItem(LS+':cur',cur.id)}catch(x){}filScene='';renderAll()};
+$('#newBtn').onclick=()=>{const s=blank();all[s.id]=s;cur=s;dirty.add(s.id);flush();filScene='';renderAll();location.hash='#setup';$('#s-title').select()};
+$('#delBtn').onclick=()=>{const gone=cur;delete all[gone.id];dirty.add(gone.id);
+  if(!Object.keys(all).length){const s=blank();all[s.id]=s;dirty.add(s.id)}
+  cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0];flush();renderAll();
+  toast(`「${gone.title}」を削除しました`,()=>{all[gone.id]=gone;cur=gone;dirty.add(gone.id);flush();renderAll()})};
+
+/* ---------- サムネイル（4:3 切り抜き） ---------- */
+const CW=1200,CH=900;let crop=null;
+function layoutCrop(){if(!crop)return;const box=$('#crop'),W=box.clientWidth,H=box.clientHeight,{img}=crop;
+  const base=Math.max(W/img.naturalWidth,H/img.naturalHeight),s=base*crop.z,w=img.naturalWidth*s,h=img.naturalHeight*s;
+  crop.x=Math.min(0,Math.max(W-w,crop.x));crop.y=Math.min(0,Math.max(H-h,crop.y));crop.s=s;crop.W=W;
+  img.style.width=img.naturalWidth+'px';img.style.transform=`translate(${crop.x}px,${crop.y}px) scale(${s})`}
+$('#thumbFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const img=$('#cropImg'),url=URL.createObjectURL(f);
+  img.onload=()=>{$('#cropModal').hidden=false;$('#zoom').value=1;
+    requestAnimationFrame(()=>{const box=$('#crop'),W=box.clientWidth,H=box.clientHeight,base=Math.max(W/img.naturalWidth,H/img.naturalHeight);
+      crop={img,url,z:1,x:(W-img.naturalWidth*base)/2,y:(H-img.naturalHeight*base)/2};layoutCrop()})};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('この画像は読み込めませんでした')};img.src=url};
+$('#zoom').oninput=e=>{if(!crop)return;const W=crop.W,H=$('#crop').clientHeight,cx=(W/2-crop.x)/crop.s,cy=(H/2-crop.y)/crop.s;
+  crop.z=+e.target.value;const base=Math.max(W/crop.img.naturalWidth,H/crop.img.naturalHeight),s=base*crop.z;crop.x=W/2-cx*s;crop.y=H/2-cy*s;layoutCrop()};
+{let drag=null;const box=$('#crop');
+  box.addEventListener('pointerdown',e=>{if(!crop)return;drag={px:e.clientX,py:e.clientY,x:crop.x,y:crop.y};box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',e=>{if(!drag)return;crop.x=drag.x+e.clientX-drag.px;crop.y=drag.y+e.clientY-drag.py;layoutCrop()});
+  const end=()=>drag=null;box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end)}
+function closeCrop(){$('#cropModal').hidden=true;if(crop)URL.revokeObjectURL(crop.url);crop=null}
+$('#cropCancel').onclick=closeCrop;
+$('#cropOk').onclick=async()=>{if(!crop)return;const btn=$('#cropOk');btn.disabled=true;btn.textContent='保存中…';
+  const big=!!assets,cw=big?CW:800,ch=big?CH:600,k=cw/crop.W,cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+  g.drawImage(crop.img,crop.x*k,crop.y*k,crop.img.naturalWidth*crop.s*k,crop.img.naturalHeight*crop.s*k);
+  const target=cur,prev=target.thumb;
+  try{if(assets){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));const up=await assets.upload(blob);target.thumb='/_blob/'+up.id}
+    else target.thumb=cv.toDataURL('image/jpeg',.72);
+    cur=target;touch();renderThumb();renderOut();closeCrop();toast('サムネイルを設定しました',()=>{target.thumb=prev;touch();renderThumb();renderOut()})}
+  catch(e){toast('画像を保存できませんでした')}
+  btn.disabled=false;btn.textContent='この範囲で決定'};
+addEventListener('resize',()=>{if(crop)layoutCrop()});
+$('#thumbDel').onclick=()=>{const prev=cur.thumb,t=cur;cur.thumb='';touch();renderThumb();renderOut();toast('サムネイルを外しました',()=>{t.thumb=prev;touch();renderThumb();renderOut()})};
+
+/* ---------- コピーと入出力 ---------- */
+async function copy(text,btn){const old=btn.textContent;
+  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(x){}t.remove()}
+  btn.textContent='コピーしました';setTimeout(()=>btn.textContent=old,1500)}
+$('#cpSum').onclick=e=>copy(summaryText(cur,false),e.currentTarget);
+$('#cpSumMd').onclick=e=>copy(summaryText(cur,true),e.currentTarget);
+$('#cpBody').onclick=e=>copy(bodyText(cur,false),e.currentTarget);
+$('#cpBodyMd').onclick=e=>copy(bodyText(cur,true),e.currentTarget);
+$('#cpDraft').onclick=e=>copy(cur.draft||'',e.currentTarget);
+$('#cpJson').onclick=e=>{const {thumb,...o}=cur;copy(JSON.stringify(thumb&&thumb.startsWith('/_blob/')?cur:o,null,1),e.currentTarget)};
+$('#impBtn').onclick=()=>{try{const o=JSON.parse($('#imp').value);const s=Object.assign(blank(),o,{id:uid(),updated:Date.now()});
+  ['songs','frags','scenes','npcs','endings'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
+  all[s.id]=s;cur=s;dirty.add(s.id);flush();$('#imp').value='';renderAll();toast('読み込みました')}catch(e){toast('JSONとして読めませんでした')}};
+
+/* ---------- Claudeで下書き ---------- */
+let sampler=null,ctl=null;
+$('#genBtn').onclick=async()=>{if(!sampler)return;
+  const {draft,id,updated,thumb,sample:_s,...mat}=cur;
+  const src={...mat,frags:cur.frags.map(f=>({種類:FTN[f.type],話者:f.who||undefined,場面:(cur.scenes.findIndex(s=>s.id===f.scene)+1)||'未配置',本文:f.text}))};
+  const prompt=`あなたはクトゥルフ神話TRPGのシナリオ作家です。以下は作者が書き溜めたシナリオの素材(JSON)です。これをもとに、KPがそのままセッションを回せるシナリオ本文を日本語で書いてください。
+
+決まりごと:
+- システムは「${cur.system}」。技能名と判定はこのシステムに合わせる。
+- 作者の描写とセリフ(素材の本文)は、言葉を変えずにそのまま組み込む。
+- 場面の順番は scenes の並び順。各場面に「描写（KPが読み上げる文）」「探索箇所と判定・得られる情報」「SANチェック」を置く。
+- 素材の足りない箇所は補ってよいが、補った文の末尾に「※補完」と付ける。素材と矛盾させない。
+- 見出しは ■（大見出し）と ◆（場面）を使う。最初に概要、あらすじ、真相、登場人物、本編、エンディング、の順。
+- 本文だけを出力する。前置きや後書きは書かない。
+
+素材:
+${JSON.stringify(src)}`;
+  ctl=new AbortController();$('#genBtn').disabled=true;$('#stopBtn').hidden=false;$('#draft').value='書いています…';
+  try{const r=await sampler(prompt,{modelTier:'complex',signal:ctl.signal,onText:({text})=>{$('#draft').value=text;$('#draft').scrollTop=$('#draft').scrollHeight}});
+    cur.draft=r.text;touch()}
+  catch(e){if(e&&e.text){cur.draft=e.text;touch()}$('#draft').value=cur.draft||'';
+    if(e&&e.code==='not_granted'){$('#aiTab').hidden=true}else if(e&&e.code!=='aborted')toast(e&&e.code==='rate_limited'?'混み合っています。少し待ってからもう一度':'下書きを書けませんでした')}
+  $('#genBtn').disabled=false;$('#stopBtn').hidden=true;ctl=null};
+$('#stopBtn').onclick=()=>ctl&&ctl.abort();
+
+/* ---------- 起動 ---------- */
+renderAll();route();
+(async()=>{
+  const c=window.claude;if(!c||!c.use)return;
+  c.use('sample').then(s=>{if(s){sampler=s;$('#aiTab').hidden=false}}).catch(()=>{});
+  c.use('assets').then(a=>{if(a)assets=a}).catch(()=>{});
+  let d=null;try{d=await c.use('db')}catch(e){}
+  if(!d)return;
+  try{const snap=await d.collection('scenarios').get();db=d;let changed=false;
+    snap.docs.forEach(doc=>{const r=doc.data();if(!r||!r.id)return;const l=all[r.id];
+      if(!l||(r.updated||0)>(l.updated||0)){all[r.id]=JSON.parse(JSON.stringify(r));changed=true}});
+    const remote=new Set(snap.docs.map(x=>x.id));
+    Object.values(all).forEach(s=>{if(!remote.has(s.id)&&!s.sample)dirty.add(s.id)});
+    if(snap.docs.length&&Object.values(all).some(s=>s.sample)){Object.values(all).filter(s=>s.sample).forEach(s=>{delete all[s.id]})}
+    if(!all[cur.id])cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0];else cur=all[cur.id];
+    if(changed||dirty.size){renderAll();route()}
+    if(dirty.size)flush();else status('クラウドに保存済み');
+  }catch(e){status('この端末に保存')}
+})();
+}
+</script>
+</body>
+</html>
