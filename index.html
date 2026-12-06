@@ -51,6 +51,7 @@ label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weig
       <select id="pick" aria-label="編集中のシナリオ"></select>
       <button id="newBtn">＋ 新規</button>
       <span class="status" id="status">この端末に保存</span>
+      <div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastBtn">元に戻す</button></div>
     </div>
     <nav class="tabs" id="tabs">
       <a href="#notes" data-t="notes">素材</a>
@@ -95,6 +96,7 @@ main{padding:22px 0 90px}
     <textarea id="fText" placeholder="思いついた描写、セリフ、ひらめきをそのまま。Ctrl+Enter で追加"></textarea>
     <div class="r">
       <div id="whoBox"><label for="fWho">話者</label><input id="fWho" placeholder="例：駅長"></div>
+      <div id="aboutBox" hidden><label for="fAbout">何についての情報か</label><input id="fAbout" placeholder="例：小野寺の遺書"></div>
       <div><label for="fScene">置く場面</label><select id="fScene"></select></div>
       <button class="pri" id="addFrag" style="align-self:end">素材を追加</button>
     </div>
@@ -269,8 +271,10 @@ summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-item
 .crop img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;pointer-events:none}
 .sheet input[type=range]{padding:0;border:0;accent-color:var(--pri);height:44px;background:transparent}
 .sheet .acts{justify-content:flex-end;margin:0}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.2);max-width:calc(100vw - 24px)}
-.toast button{background:transparent;color:var(--bg);border-color:transparent;box-shadow:none;text-decoration:underline}
+.toast{margin-left:auto;background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 4px 3px 14px;display:flex;gap:4px;align-items:center;font-size:13px;max-width:100%;box-shadow:0 3px 12px rgba(0,0,0,.15)}
+.toast[hidden]{display:none}
+.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast button{background:transparent;color:var(--bg);border-color:transparent;box-shadow:none;text-decoration:underline;min-height:32px;padding:0 10px;font-size:13px;flex:none}
 </style>
 <div class="modal" id="cropModal" hidden>
   <div class="sheet" role="dialog" aria-label="サムネイルの切り抜き">
@@ -281,11 +285,10 @@ summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-item
     <div class="acts"><button class="ghost" id="cropCancel">やめる</button><button class="pri" id="cropOk">この範囲で決定</button></div>
   </div>
 </div>
-<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn">元に戻す</button></div>
 
 <script>
 {
-const FT=[['desc','描写','light-dark(#d7e8fb,#a9c9ef)'],['line','セリフ','light-dark(#fddbe7,#f4b2c9)'],['idea','アイデア','light-dark(#fdf0c6,#efd690)'],['clue','手がかり','light-dark(#d4f1e8,#a5dccb)'],['truth','真相・神話','light-dark(#e6dcfa,#c7b6f0)']];
+const FT=[['desc','描写','light-dark(#d7e8fb,#a9c9ef)'],['line','セリフ','light-dark(#fddbe7,#f4b2c9)'],['idea','アイデア','light-dark(#fdf0c6,#efd690)'],['info','情報','light-dark(#d4f1e8,#a5dccb)'],['truth','真相・神話','light-dark(#e6dcfa,#c7b6f0)']];
 const FTN=Object.fromEntries(FT.map(t=>[t[0],t[1]]));
 const KINDS=['導入','探索','幕間','クライマックス','結末へ'];
 const LS='coc-scenario-notebook-v1';
@@ -313,6 +316,9 @@ function sample(){
 
 let all={},cur=null,db=null,assets=null,dirty=new Set(),timer=null,undo=null;
 try{all=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){all={}}
+/* 旧「手がかり」素材は「情報」として読み替える */
+function fixFrags(s){if(s&&Array.isArray(s.frags))s.frags.forEach(f=>{if(f.type==='clue')f.type='info';if(f.about==null)f.about=''});return s}
+Object.values(all).forEach(fixFrags);
 if(!Object.keys(all).length){const s=sample();all[s.id]=s}
 let lastId=null;try{lastId=localStorage.getItem(LS+':cur')}catch(e){}
 cur=all[lastId]||Object.values(all).sort((a,b)=>b.updated-a.updated)[0];
@@ -342,6 +348,7 @@ let capType='desc',filType='',filScene='';
 function renderCapture(){
   $('#capTypes').innerHTML=FT.map(t=>`<button class="chip${capType===t[0]?' on':''}" data-cap="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
   $('#whoBox').hidden=capType!=='line';
+  $('#aboutBox').hidden=capType!=='info';
   const v=$('#fScene').value;$('#fScene').innerHTML=sceneOpts(v,'未配置（あとで決める）');
   $('#filTypes').innerHTML=`<button class="chip${!filType?' on':''}" data-fil="">すべて</button>`+FT.map(t=>`<button class="chip${filType===t[0]?' on':''}" data-fil="${t[0]}"><span class="dot" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
   $('#filScene').innerHTML=`<option value="">すべての場面</option><option value="-"${filScene==='-'?' selected':''}>未配置のみ</option>`+cur.scenes.map((s,i)=>`<option value="${esc(s.id)}"${filScene===s.id?' selected':''}>${i+1}. ${esc(s.title||s.kind)}</option>`).join('');
@@ -354,6 +361,7 @@ function renderFrags(){
     <div class="h"><select data-list="frags" data-i="${i}" data-f="type" data-re aria-label="種類">${FT.map(x=>`<option value="${x[0]}"${x[0]===f.type?' selected':''}>${x[1]}</option>`).join('')}</select>
     <select data-list="frags" data-i="${i}" data-f="scene" data-re aria-label="場面">${sceneOpts(f.scene,'未配置')}</select>
     ${f.type==='line'?`<input data-list="frags" data-i="${i}" data-f="who" value="${esc(f.who)}" placeholder="話者" aria-label="話者">`:''}
+    ${f.type==='info'?`<input data-list="frags" data-i="${i}" data-f="about" value="${esc(f.about)}" placeholder="〇〇について" aria-label="何についての情報か">`:''}
     <button class="x ghost" data-del="frags" data-i="${i}" aria-label="削除">削除</button></div>
     <textarea data-list="frags" data-i="${i}" data-f="text" aria-label="本文">${esc(f.text)}</textarea></div>`}).join(''):`<div class="empty">${cur.frags.length?'この条件の素材はありません':'まだ素材がありません。上の欄に、思いついた一文から書き留めてください。'}</div>`;
   grow();
@@ -427,6 +435,7 @@ function bodyText(c,md){
   const block=fs=>{fs.forEach(f=>{const t=(f.text||'').trim();if(!t)return;
     if(f.type==='desc')L.push('',md?t.split('\n').map(x=>'> '+x).join('\n'):t.split('\n').map(x=>'　'+x).join('\n'));
     else if(f.type==='line')L.push('',quoteLine({...f,text:t}));
+    else if(f.type==='info')L.push('',`${md?'**':''}▮ ${(f.about||'').trim()||'（無題）'}について${md?'**':''}`,t);
     else L.push('',`${md?'*':''}（${FTN[f.type]}メモ）${t}${md?'*':''}`)})};
   if(c.scenes.length){L.push('',H+'シナリオ本編');c.scenes.forEach((s,i)=>{
     L.push('',H2+`${i+1}. 【${s.kind}】${s.title||''}`);if(s.summary)L.push(s.summary);
@@ -436,8 +445,11 @@ function bodyText(c,md){
   if(c.endings.length){L.push('',H+'エンディング');c.endings.forEach(e=>{L.push('',H2+`END「${e.name||'無題'}」`);if(e.cond)L.push(`条件：${e.cond}`);if(e.text)L.push(e.text)})}
   const sg=c.songs.filter(s=>s.song);if(sg.length){L.push('',H+'イメージソング');sg.forEach(s=>L.push(`${md?'- ':'・'}${s.song}${s.artist?` / ${s.artist}`:''}${s.note?`　— ${s.note}`:''}`))}
   const un=c.frags.filter(f=>!f.scene&&f.text.trim());if(un.length){L.push('',H+'未配置の素材');block(un)}
-  return L.join('\n');
+  return roomVars(L.join('\n'));
 }
+/* PC・KPC（PC1、ＫＰＣなども含む）を {PC} {KPC} の形にする。ココフォリアのルーム変数用。NPC は対象外 */
+const ZEN=s=>s.replace(/[Ａ-Ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0));
+function roomVars(text){return String(text||'').replace(/(?<![A-Za-z0-9Ａ-Ｚａ-ｚ０-９{])(KPC|ＫＰＣ|PC|ＰＣ)([0-9０-９]*)(?![A-Za-z0-9Ａ-Ｚａ-ｚ}])/g,(m,a,n)=>`{${ZEN(a+n)}}`)}
 const TAKO='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M24 62a36 36 0 0 1 72 0v14H24z" fill="#c7b6f0"/><g fill="#c7b6f0"><path d="M27 74c0 16-9 20-13 26 9 4 22-4 24-24z"/><path d="M45 76c0 16-3 22-7 28 9 1 18-11 18-27z"/><path d="M64 78c0 14 5 22 12 26 3-8-3-17 0-26z"/><path d="M82 75c0 14 9 21 22 24-3-6-10-12-10-24z"/></g><circle cx="47" cy="58" r="6" fill="#3b3452"/><circle cx="73" cy="58" r="6" fill="#3b3452"/><circle cx="49" cy="56" r="2" fill="#fff"/><circle cx="75" cy="56" r="2" fill="#fff"/><circle cx="37" cy="69" r="5" fill="#f6a3c1"/><circle cx="83" cy="69" r="5" fill="#f6a3c1"/><path d="M55 69q5 4 10 0" stroke="#3b3452" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
 function renderOut(){
   const c=cur,spec=[['人数',c.players],['プレイ時間',c.time],['舞台',c.era],['ロスト率',c.lost]].filter(x=>x[1]);
@@ -476,7 +488,8 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.re2!==undefined)renderCapture();
 });
 function addFrag(){const t=$('#fText').value.trim();if(!t)return $('#fText').focus();
-  cur.frags.push({id:uid(),type:capType,text:t,who:capType==='line'?$('#fWho').value.trim():'',scene:$('#fScene').value});
+  cur.frags.push({id:uid(),type:capType,text:t,who:capType==='line'?$('#fWho').value.trim():'',about:capType==='info'?$('#fAbout').value.trim():'',scene:$('#fScene').value});
+  if(capType==='info')$('#fAbout').value='';
   $('#fText').value='';touch();renderFrags();$('#fText').focus()}
 $('#addFrag').onclick=addFrag;
 $('#fText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();addFrag()}});
@@ -484,8 +497,9 @@ $('#filScene').onchange=e=>{filScene=e.target.value;renderFrags()};
 
 const NEW={songs:()=>({id:uid(),song:'',artist:'',note:''}),scenes:()=>({id:uid(),kind:'探索',title:'',summary:'',checks:'',san:''}),npcs:()=>({id:uid(),name:'',role:'',desc:'',pub:false}),endings:()=>({id:uid(),name:'',cond:'',text:''})};
 const rerender=l=>{if(l==='frags')renderFrags();else if(l==='songs')renderSetup();else{renderPlot();renderCapture()}};
-function toast(msg,fn){$('#toastMsg').textContent=msg;$('#toast').hidden=false;$('#toastBtn').hidden=!fn;undo=fn;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').hidden=true;undo=null},5000)}
-$('#toastBtn').onclick=()=>{if(undo)undo();$('#toast').hidden=true};
+function hideToast(){$('#toast').hidden=true;$('#status').hidden=false;undo=null}
+function toast(msg,fn){$('#toastMsg').textContent=msg;$('#status').hidden=true;$('#toast').hidden=false;$('#toastBtn').hidden=!fn;undo=fn;clearTimeout(toast.t);toast.t=setTimeout(hideToast,5000)}
+$('#toastBtn').onclick=()=>{const fn=undo;hideToast();if(fn)fn()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
   if(d.cap){capType=d.cap;renderCapture();$('#fText').focus()}
@@ -547,22 +561,23 @@ $('#cpSum').onclick=e=>copy(summaryText(cur,false),e.currentTarget);
 $('#cpSumMd').onclick=e=>copy(summaryText(cur,true),e.currentTarget);
 $('#cpBody').onclick=e=>copy(bodyText(cur,false),e.currentTarget);
 $('#cpBodyMd').onclick=e=>copy(bodyText(cur,true),e.currentTarget);
-$('#cpDraft').onclick=e=>copy(cur.draft||'',e.currentTarget);
+$('#cpDraft').onclick=e=>copy(roomVars(cur.draft||''),e.currentTarget);
 $('#cpJson').onclick=e=>{const {thumb,...o}=cur;copy(JSON.stringify(thumb&&thumb.startsWith('/_blob/')?cur:o,null,1),e.currentTarget)};
 $('#impBtn').onclick=()=>{try{const o=JSON.parse($('#imp').value);const s=Object.assign(blank(),o,{id:uid(),updated:Date.now()});
-  ['songs','frags','scenes','npcs','endings'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
+  ['songs','frags','scenes','npcs','endings'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});fixFrags(s);
   all[s.id]=s;cur=s;dirty.add(s.id);flush();$('#imp').value='';renderAll();toast('読み込みました')}catch(e){toast('JSONとして読めませんでした')}};
 
 /* ---------- Claudeで下書き ---------- */
 let sampler=null,ctl=null;
 $('#genBtn').onclick=async()=>{if(!sampler)return;
   const {draft,id,updated,thumb,sample:_s,...mat}=cur;
-  const src={...mat,frags:cur.frags.map(f=>({種類:FTN[f.type],話者:f.who||undefined,場面:(cur.scenes.findIndex(s=>s.id===f.scene)+1)||'未配置',本文:f.text}))};
+  const src={...mat,frags:cur.frags.map(f=>({種類:FTN[f.type],話者:f.who||undefined,対象:f.type==='info'?(f.about||undefined):undefined,場面:(cur.scenes.findIndex(s=>s.id===f.scene)+1)||'未配置',本文:f.text}))};
   const prompt=`あなたはクトゥルフ神話TRPGのシナリオ作家です。以下は作者が書き溜めたシナリオの素材(JSON)です。これをもとに、KPがそのままセッションを回せるシナリオ本文を日本語で書いてください。
 
 決まりごと:
 - システムは「${cur.system}」。技能名と判定はこのシステムに合わせる。
 - 作者の描写とセリフ(素材の本文)は、言葉を変えずにそのまま組み込む。
+- 種類が「情報」の素材は、「▮ (対象)について」という見出しの次の行に本文を置く。
 - 場面の順番は scenes の並び順。各場面に「描写（KPが読み上げる文）」「探索箇所と判定・得られる情報」「SANチェック」を置く。
 - 素材の足りない箇所は補ってよいが、補った文の末尾に「※補完」と付ける。素材と矛盾させない。
 - 見出しは ■（大見出し）と ◆（場面）を使う。最初に概要、あらすじ、真相、登場人物、本編、エンディング、の順。
@@ -588,7 +603,7 @@ renderAll();route();
   if(!d)return;
   try{const snap=await d.collection('scenarios').get();db=d;let changed=false;
     snap.docs.forEach(doc=>{const r=doc.data();if(!r||!r.id)return;const l=all[r.id];
-      if(!l||(r.updated||0)>(l.updated||0)){all[r.id]=JSON.parse(JSON.stringify(r));changed=true}});
+      if(!l||(r.updated||0)>(l.updated||0)){all[r.id]=fixFrags(JSON.parse(JSON.stringify(r)));changed=true}});
     const remote=new Set(snap.docs.map(x=>x.id));
     Object.values(all).forEach(s=>{if(!remote.has(s.id)&&!s.sample)dirty.add(s.id)});
     if(snap.docs.length&&Object.values(all).some(s=>s.sample)){Object.values(all).filter(s=>s.sample).forEach(s=>{delete all[s.id]})}
